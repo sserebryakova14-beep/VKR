@@ -1,0 +1,8 @@
+flask
+flask-wtf
+python-dotenv
+yfinance
+pandas
+numpy
+matplotlib
+mplfinance

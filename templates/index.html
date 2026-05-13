@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Forex Trading Module</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        .form-group {
+            display: inline-block;
+            margin-right: 20px;
+            margin-bottom: 15px;
+        }
+        label {
+            font-weight: bold;
+        }
+        input, select {
+            padding: 5px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        button {
+            padding: 8px 16px;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .stats {
+            background: #ecf0f1;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        img {
+            max-width: 100%;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+        }
+        .live-panel {
+            background: #e8f0fe;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        .help-panel {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 5px solid #ffc107;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: #2c3e50;
+            color: white;
+        }
+        .live-status-card {
+            background: #f8f9fa;
+            border-left: 5px solid #007bff;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 12px;
+        }
+        .profit {
+            color: green;
+            font-weight: bold;
+        }
+        .loss {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Программный модуль анализа котировок валютных пар</h1>
+
+    <form method="post">
+        <div class="form-group">
+            <label>Валютная пара:</label>
+            <select name="symbol">
+                <option value="EURUSD=X" {% if symbol == 'EURUSD=X' %}selected{% endif %}>EUR/USD</option>
+                <option value="USDJPY=X" {% if symbol == 'USDJPY=X' %}selected{% endif %}>USD/JPY</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Таймфрейм:</label>
+            <select name="interval">
+                <option value="1h" {% if interval == '1h' %}selected{% endif %}>1 час</option>
+                <option value="4h" {% if interval == '4h' %}selected{% endif %}>4 часа</option>
+                <option value="1d" {% if interval == '1d' %}selected{% endif %}>1 день</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Лот:</label>
+            <input type="number" step="0.01" name="lot_size" value="{{ lot_size }}">
+        </div>
+        <div class="form-group">
+            <label>Период (3mo, 6mo, 1y):</label>
+            <input type="text" name="period" value="{{ period }}">
+        </div>
+        <div class="form-group">
+            <label>Дата начала (опционально):</label>
+            <input type="date" name="start_date">
+        </div>
+        <div class="form-group">
+            <label>Дата окончания:</label>
+            <input type="date" name="end_date">
+        </div>
+        <button type="submit">Запустить анализ</button>
+    </form>
+
+    <div class="stats">
+        <h2>Торговый счёт</h2>
+        <p>Начальный баланс: {{ initial_balance }} USD</p>
+        <p>Текущий баланс: {{ balance }} USD</p>
+        <p>Общий PnL: {{ total_pnl }} USD ({{ pnl_percent }}%)</p>
+        <p>Всего совершенно сделок: {{ trades_count }}</p>
+    </div>
+
+    <h3>История ордеров</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th><th>Тип</th><th>Лот</th><th>Цена входа</th><th>Дата входа</th>
+                <th>Цена выхода</th><th>Дата выхода</th><th>PnL (USD)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for trade in trades %}
+            <tr>
+                <td>{{ trade.id }}</td>
+                <td>{{ trade.type }}</td>
+                <td>{{ trade.lot }}</td>
+                <td>{{ trade.open_price }}</td>
+                <td>{{ trade.open_date.strftime('%Y-%m-%d') if trade.open_date else '' }}</td>
+                <td>{{ trade.close_price }}</td>
+                <td>{{ trade.close_date.strftime('%Y-%m-%d') if trade.close_date else '' }}</td>
+                <td class="{% if trade.pnl > 0 %}profit{% else %}loss{% endif %}">{{ trade.pnl|round(2) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>График сигналов ( RSI + SMA)</h2>
+    <img src="{{ url_for('static', filename='chart_signals.png') }}" alt="Сигналы">
+
+    <h2>График RSI – индикатор подтверждения</h2>
+    <img src="{{ url_for('static', filename='chart_rsi.png') }}" alt="RSI">
+
+    <h2>Свечной график с паттернами</h2>
+    <img src="{{ url_for('static', filename='chart_candles.png') }}" alt="Паттерны">
+
+    <!-- СПРАВКА ПО ПАТТЕРНАМ -->
+    <div class="help-panel">
+        <h3>📖 Справка по свечным паттернам</h3>
+        <table>
+            <thead><tr><th>Паттерн</th><th>Описание и рекомендация</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Hammer (Молот)</strong></td><td>{{ pattern_help['Hammer'] }}</tr>
+                <tr><td><strong>Shooting Star (Падающая звезда)</strong></td><td>{{ pattern_help['Shooting Star'] }}</td></tr>
+                <tr><td><strong>Bullish Engulfing (Бычье поглощение)</strong></td><td>{{ pattern_help['Bullish Engulfing'] }}</td></tr>
+                <tr><td><strong>Bearish Engulfing (Медвежье поглощение)</strong></td><td>{{ pattern_help['Bearish Engulfing'] }}</td></tr>
+                <tr><td><strong>Morning Star (Утренняя звезда)</strong></td><td>{{ pattern_help['Morning Star'] }}</td></tr>
+                <tr><td><strong>Evening Star (Вечерняя звезда)</strong></td><td>{{ pattern_help['Evening Star'] }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Блок LIVE-ТЕСТА -->
+    <div class="live-panel">
+        <h3>Тестирование в реальном времени (live)</h3>
+        <p>Фоновый процесс проверяет рынок (USD/JPY, 1H) и виртуально торгует. При появлении сигнала вы получите браузерное уведомление.</p>
+        <div style="margin: 15px 0;">
+            <button id="startLiveBtn" style="background:#28a745;">▶ Запустить live-тест</button>
+            <button id="stopLiveBtn" style="background:#dc3545;">⏹ Остановить</button>
+        </div>
+        <div id="liveStatusCard" class="live-status-card">
+            <div><strong>Статус:</strong> <span id="liveRunning">загрузка...</span></div>
+            <div><strong>Баланс:</strong> <span id="liveBalance">—</span> USD</div>
+            <div><strong>Совершено сделок:</strong> <span id="liveTradesCount">—</span></div>
+            <div><strong>Последний сигнал:</strong> <span id="liveLastSignal">—</span></div>
+            <div><strong>Открытая позиция:</strong> <span id="livePosition">—</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function updateLiveStatus() {
+        try {
+            const resp = await fetch('/live_status');
+            const data = await resp.json();
+            document.getElementById('liveRunning').innerText = data.running ? 'активен' : 'остановлен';
+            document.getElementById('liveBalance').innerText = data.balance !== undefined ? data.balance : '—';
+            document.getElementById('liveTradesCount').innerText = data.trades !== undefined ? data.trades : '—';
+            document.getElementById('liveLastSignal').innerText = data.last_signal || '—';
+            document.getElementById('livePosition').innerText = data.position || '—';
+        } catch(e) {
+            console.error('Ошибка обновления live-статуса', e);
+        }
+    }
+
+    document.getElementById('startLiveBtn').onclick = async () => {
+        const resp = await fetch('/start_live', {method: 'POST'});
+        alert(await resp.text());
+        updateLiveStatus();
+    };
+    document.getElementById('stopLiveBtn').onclick = async () => {
+        const resp = await fetch('/stop_live', {method: 'POST'});
+        alert(await resp.text());
+        updateLiveStatus();
+    };
+    setInterval(updateLiveStatus, 10000);
+    updateLiveStatus();
+
+    // Веб-уведомления
+    let lastSignal = null;
+    async function checkLiveSignal() {
+        if (!("Notification" in window)) return;
+        const resp = await fetch('/live_status');
+        const data = await resp.json();
+        if (data.last_signal && data.last_signal !== lastSignal) {
+            lastSignal = data.last_signal;
+            if (Notification.permission === "granted") {
+                new Notification("Новый торговый сигнал!", {
+                    body: `${data.last_signal.toUpperCase()} (баланс: ${data.balance} USD)`,
+                    icon: "https://cdn-icons-png.flaticon.com/512/3132/3132693.png"
+                });
+            } else if (Notification.permission !== "denied") {
+                Notification.requestPermission();
+            }
+        }
+    }
+    if ("Notification" in window) {
+        Notification.requestPermission();
+        setInterval(checkLiveSignal, 30000);
+    }
+</script>
+</body>
+</html>
